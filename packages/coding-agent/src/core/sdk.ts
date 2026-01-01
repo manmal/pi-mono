@@ -29,7 +29,7 @@
  * ```
  */
 
-import { Agent, type ThinkingLevel } from "@mariozechner/pi-agent-core";
+import { Agent, type StreamFn, type ThinkingLevel } from "@mariozechner/pi-agent-core";
 import type { Model } from "@mariozechner/pi-ai";
 import { join } from "path";
 import { getAgentDir } from "../config.js";
@@ -95,6 +95,10 @@ export interface CreateAgentSessionOptions {
 	model?: Model<any>;
 	/** Thinking level. Default: from settings, else 'off' (clamped to model capabilities) */
 	thinkingLevel?: ThinkingLevel;
+	/** Custom stream function for LLM calls (e.g. tests, proxy backends). */
+	streamFn?: StreamFn;
+	/** API key resolver for LLM calls. Default: resolved via ModelRegistry. */
+	getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
 	/** Models available for cycling (Ctrl+P in interactive mode) */
 	scopedModels?: Array<{ model: Model<any>; thinkingLevel: ThinkingLevel }>;
 
@@ -590,6 +594,20 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 	const slashCommands = options.slashCommands ?? discoverSlashCommands(cwd, agentDir);
 	time("discoverSlashCommands");
 
+	const getApiKey =
+		options.getApiKey ??
+		(async () => {
+			const currentModel = agent.state.model;
+			if (!currentModel) {
+				throw new Error("No model selected");
+			}
+			const key = await modelRegistry.getApiKey(currentModel);
+			if (!key) {
+				throw new Error(`No API key found for provider "${currentModel.provider}"`);
+			}
+			return key;
+		});
+
 	agent = new Agent({
 		initialState: {
 			systemPrompt,
@@ -604,17 +622,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 				}
 			: undefined,
 		queueMode: settingsManager.getQueueMode(),
-		getApiKey: async () => {
-			const currentModel = agent.state.model;
-			if (!currentModel) {
-				throw new Error("No model selected");
-			}
-			const key = await modelRegistry.getApiKey(currentModel);
-			if (!key) {
-				throw new Error(`No API key found for provider "${currentModel.provider}"`);
-			}
-			return key;
-		},
+		streamFn: options.streamFn,
+		getApiKey,
 	});
 	time("createAgent");
 

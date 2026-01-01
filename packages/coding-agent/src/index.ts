@@ -158,3 +158,11 @@ export { main } from "./main.js";
 export { BorderedLoader } from "./modes/interactive/components/bordered-loader.js";
 // Theme utilities for custom tools
 export { getMarkdownTheme } from "./modes/interactive/theme/theme.js";
+// RPC types
+export type {
+	RpcCommand,
+	RpcHookUIRequest,
+	RpcHookUIResponse,
+	RpcResponse,
+	RpcSessionState,
+} from "./modes/rpc/rpc-types.js";

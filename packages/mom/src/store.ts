@@ -1,3 +1,4 @@
+import { JsonlSessionStore } from "@mariozechner/pi-sessions";
 import { existsSync, mkdirSync, readFileSync } from "fs";
 import { appendFile, writeFile } from "fs/promises";
 import { join } from "path";
@@ -33,6 +34,7 @@ interface PendingDownload {
 export class ChannelStore {
 	private workingDir: string;
 	private botToken: string;
+	private sessionStore: JsonlSessionStore;
 	private pendingDownloads: PendingDownload[] = [];
 	private isDownloading = false;
 	// Track recently logged message timestamps to prevent duplicates
@@ -42,6 +44,7 @@ export class ChannelStore {
 	constructor(config: ChannelStoreConfig) {
 		this.workingDir = config.workingDir;
 		this.botToken = config.botToken;
+		this.sessionStore = new JsonlSessionStore({ rootDir: this.workingDir });
 
 		// Ensure working directory exists
 		if (!existsSync(this.workingDir)) {
@@ -58,6 +61,13 @@ export class ChannelStore {
 			mkdirSync(dir, { recursive: true });
 		}
 		return dir;
+	}
+
+	getLogPath(channelId: string, options: { ensureDir?: boolean } = {}): string {
+		const ensureDir = options.ensureDir ?? true;
+		const channelDir = ensureDir ? this.getChannelDir(channelId) : join(this.workingDir, channelId);
+		const sessionPath = join(channelDir, "context.jsonl");
+		return this.sessionStore.getLogPathForPath(sessionPath);
 	}
 
 	/**
@@ -123,7 +133,7 @@ export class ChannelStore {
 		this.recentlyLogged.set(dedupeKey, Date.now());
 		setTimeout(() => this.recentlyLogged.delete(dedupeKey), 60000);
 
-		const logPath = join(this.getChannelDir(channelId), "log.jsonl");
+		const logPath = this.getLogPath(channelId);
 
 		// Ensure message has a date field
 		if (!message.date) {
@@ -163,7 +173,7 @@ export class ChannelStore {
 	 * Returns null if no log exists
 	 */
 	getLastTimestamp(channelId: string): string | null {
-		const logPath = join(this.workingDir, channelId, "log.jsonl");
+		const logPath = this.getLogPath(channelId, { ensureDir: false });
 		if (!existsSync(logPath)) {
 			return null;
 		}

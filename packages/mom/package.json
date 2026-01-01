@@ -23,6 +23,7 @@
 		"@mariozechner/pi-agent-core": "^0.30.2",
 		"@mariozechner/pi-ai": "^0.30.2",
 		"@mariozechner/pi-coding-agent": "^0.30.2",
+		"@mariozechner/pi-sessions": "^0.30.2",
 		"@sinclair/typebox": "^0.34.0",
 		"@slack/socket-mode": "^2.0.0",
 		"@slack/web-api": "^7.0.0",

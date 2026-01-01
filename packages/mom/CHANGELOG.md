@@ -19,6 +19,7 @@
 - Auth lookup now uses `AuthStorage` class instead of direct environment variable access
 - Image attachments use `ImageContent` type with `data` field instead of `Attachment` with `content`
 - `session.prompt()` now uses `images` option instead of `attachments`
+- Use `@mariozechner/pi-sessions` for context.jsonl session storage
 
 ### Added
 

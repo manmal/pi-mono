@@ -1,7 +1,7 @@
 import { SocketModeClient } from "@slack/socket-mode";
 import { WebClient } from "@slack/web-api";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "fs";
-import { basename, join } from "path";
+import { appendFileSync, existsSync, readFileSync } from "fs";
+import { basename } from "path";
 import * as log from "./log.js";
 import type { Attachment, ChannelStore } from "./store.js";
 
@@ -218,9 +218,8 @@ export class SlackBot {
 	 * This is the ONLY place messages are written to log.jsonl
 	 */
 	logToFile(channel: string, entry: object): void {
-		const dir = join(this.workingDir, channel);
-		if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-		appendFileSync(join(dir, "log.jsonl"), `${JSON.stringify(entry)}\n`);
+		const logPath = this.store.getLogPath(channel);
+		appendFileSync(logPath, `${JSON.stringify(entry)}\n`);
 	}
 
 	/**
@@ -435,7 +434,7 @@ export class SlackBot {
 	// ==========================================================================
 
 	private getExistingTimestamps(channelId: string): Set<string> {
-		const logPath = join(this.workingDir, channelId, "log.jsonl");
+		const logPath = this.store.getLogPath(channelId, { ensureDir: false });
 		const timestamps = new Set<string>();
 		if (!existsSync(logPath)) return timestamps;
 
@@ -532,7 +531,7 @@ export class SlackBot {
 		// Only backfill channels that already have a log.jsonl (mom has interacted with them before)
 		const channelsToBackfill: Array<[string, SlackChannel]> = [];
 		for (const [channelId, channel] of this.channels) {
-			const logPath = join(this.workingDir, channelId, "log.jsonl");
+			const logPath = this.store.getLogPath(channelId, { ensureDir: false });
 			if (existsSync(logPath)) {
 				channelsToBackfill.push([channelId, channel]);
 			}

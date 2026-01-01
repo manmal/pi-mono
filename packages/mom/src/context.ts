@@ -22,6 +22,7 @@ import {
 	type SessionMessageEntry,
 	type ThinkingLevelChangeEntry,
 } from "@mariozechner/pi-coding-agent";
+import { JsonlSessionStore } from "@mariozechner/pi-sessions";
 import { randomBytes } from "crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
@@ -49,14 +50,16 @@ export class MomSessionManager {
 	private contextFile: string;
 	private logFile: string;
 	private channelDir: string;
+	private sessionStore: JsonlSessionStore;
 	private flushed: boolean = false;
 	private inMemoryEntries: FileEntry[] = [];
 	private leafId: string | null = null;
 
 	constructor(channelDir: string) {
 		this.channelDir = channelDir;
+		this.sessionStore = new JsonlSessionStore({ rootDir: dirname(channelDir) });
 		this.contextFile = join(channelDir, "context.jsonl");
-		this.logFile = join(channelDir, "log.jsonl");
+		this.logFile = this.sessionStore.getLogPathForPath(this.contextFile);
 
 		// Ensure channel directory exists
 		if (!existsSync(channelDir)) {
@@ -527,8 +530,9 @@ export class MomSettingsManager {
  * @returns Number of messages synced
  */
 export function syncLogToContext(channelDir: string, excludeAfterTs?: string): number {
-	const logFile = join(channelDir, "log.jsonl");
+	const sessionStore = new JsonlSessionStore({ rootDir: dirname(channelDir) });
 	const contextFile = join(channelDir, "context.jsonl");
+	const logFile = sessionStore.getLogPathForPath(contextFile);
 
 	if (!existsSync(logFile)) return 0;
 

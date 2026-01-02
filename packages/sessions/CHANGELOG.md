@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial package scaffold for multi-session host and RPC server.
 - Added log.jsonl path helpers to `JsonlSessionStore`.
 - JSONL session store for context.jsonl-style persistence.
+- Added `prebuild`/`start` scripts to build dependencies and run the server.
 
 ### Changed
 

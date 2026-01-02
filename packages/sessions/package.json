@@ -15,8 +15,10 @@
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
+		"prebuild": "npm run build -w @mariozechner/pi-ai && npm run build -w @mariozechner/pi-agent-core && npm run build -w @mariozechner/pi-coding-agent",
 		"build": "tsgo -p tsconfig.build.json && chmod +x dist/main.js",
 		"dev": "tsgo -p tsconfig.build.json --watch --preserveWatchOutput",
+		"start": "node dist/main.js",
 		"prepublishOnly": "npm run clean && npm run build"
 	},
 	"dependencies": {
